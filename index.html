@@ -1,1462 +1,833 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EMC Forge</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
-  <style>
-    :root {
-      --bg-1: #120707;
-      --bg-2: #220a0a;
-      --bg-3: #150606;
-      --panel: rgba(31, 10, 10, 0.92);
-      --panel-2: rgba(44, 12, 12, 0.94);
-      --panel-soft: rgba(62, 14, 14, 0.92);
-      --text: #fff2f2;
-      --muted: #f5c3c3;
-      --red: #ff4d59;
-      --red-2: #ff6b6b;
-      --red-3: #ff8a8a;
-      --orange: #ff9d5c;
-      --yellow: #ffd166;
-      --green: #7ef7c4;
-      --border: rgba(255, 126, 126, 0.3);
-      --shadow: rgba(255, 44, 72, 0.28);
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(circle at top left, rgba(255, 82, 82, 0.30), transparent 28%),
-        radial-gradient(circle at 90% 20%, rgba(255, 145, 80, 0.18), transparent 25%),
-        radial-gradient(circle at center bottom, rgba(255, 82, 82, 0.18), transparent 24%),
-        linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 35%, var(--bg-3) 100%);
-      color: var(--text);
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    body {
-      display: flex;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .app { width: min(1200px, 100%); }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 18px 20px;
-      background: linear-gradient(135deg, rgba(30, 10, 10, 0.96), rgba(18, 8, 8, 0.92));
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,120,120,0.06);
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      backdrop-filter: blur(12px);
-    }
-
-    .brand {
-      font-size: clamp(1.3rem, 2vw, 1.9rem);
-      font-weight: 900;
-      letter-spacing: 0.8px;
-      color: #fff;
-      text-shadow: 0 0 18px rgba(255, 102, 102, 0.7);
-    }
-
-    .brand span { color: var(--red-3); }
-
-    .menu-toggle {
-      width: 52px;
-      height: 52px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: 0.2s ease;
-      box-shadow: 0 0 18px rgba(255, 103, 103, 0.14);
-    }
-
-    .menu-toggle:hover {
-      border-color: rgba(255, 170, 170, 0.72);
-      box-shadow: 0 0 22px rgba(255, 103, 103, 0.22);
-    }
-
-    .menu-toggle span {
-      display: block;
-      width: 22px;
-      height: 2px;
-      background: var(--text);
-      border-radius: 2px;
-    }
-
-    nav {
-      display: none;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    nav.open { display: flex; }
-
-    nav button {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      color: var(--text);
-      padding: 12px 16px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.2s ease;
-    }
-
-    nav button:hover,
-    nav button.active {
-      background: linear-gradient(135deg, rgba(255, 89, 89, 0.92), rgba(255, 140, 92, 0.9));
-      color: white;
-      border-color: rgba(255, 188, 188, 0.72);
-      box-shadow: 0 0 18px rgba(255, 90, 90, 0.18);
-    }
-
-    .panel {
-      display: none;
-      background: linear-gradient(180deg, rgba(33, 10, 10, 0.96), rgba(17, 7, 7, 0.97));
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      margin-top: 20px;
-      box-shadow: 0 18px 38px rgba(0,0,0,0.22), 0 0 26px rgba(255, 85, 85, 0.08);
-    }
-
-    .panel.active { display: block; }
-
-    h1, h2, h3 { margin-top: 0; }
-    h1 {
-      margin-bottom: 12px;
-      color: #ffe0e0;
-      text-shadow: 0 0 12px rgba(255, 91, 91, 0.28);
-    }
-    h2 { color: var(--red-3); }
-
-    .card {
-      background: linear-gradient(180deg, rgba(39, 12, 12, 0.88), rgba(24, 10, 10, 0.9));
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02), 0 10px 24px rgba(0,0,0,0.16);
-    }
-
-    .card p,
-    .card li,
-    .muted {
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    .card h3 {
-      color: #ffe1e1;
-      margin-bottom: 10px;
-    }
-
-    .action-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .btn {
-      border: 0;
-      border-radius: 12px;
-      padding: 14px 18px;
-      font-size: 1rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.18s ease, filter 0.18s ease;
-      min-width: 180px;
-    }
-
-    .btn:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.06);
-    }
-
-    .btn.primary {
-      background: linear-gradient(135deg, #ff8080, #ff5d64);
-      color: white;
-      box-shadow: 0 10px 22px rgba(255, 90, 90, 0.2);
-    }
-
-    .btn.success {
-      background: linear-gradient(135deg, #ff9e6a, #ff7d5b);
-      color: white;
-      box-shadow: 0 10px 22px rgba(255, 130, 90, 0.2);
-    }
-
-    .btn.secondary {
-      background: rgba(255,255,255,0.08);
-      color: white;
-      border: 1px solid rgba(255,255,255,0.14);
-    }
-
-    .btn:disabled {
-      opacity: 0.52;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    input[type="file"], input[type="text"], input[type="search"] {
-      width: 100%;
-      background: rgba(0,0,0,0.18);
-      color: var(--text);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-top: 10px;
-      outline: none;
-    }
-
-    input::placeholder { color: rgba(255,255,255,0.38); }
-
-    .status {
-      display: none;
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 0.94rem;
-      white-space: pre-wrap;
-      line-height: 1.5;
-    }
-
-    .status.error {
-      display: block;
-      border: 1px solid rgba(255, 110, 110, 0.45);
-      background: rgba(255, 92, 92, 0.12);
-      color: #ffb9b9;
-    }
-
-    .status.success {
-      display: block;
-      border: 1px solid rgba(120, 240, 182, 0.42);
-      background: rgba(120, 240, 182, 0.12);
-      color: #c5f9e3;
-    }
-
-    .item-list,
-    .debug-panel,
-    .pack-list {
-      background: rgba(0,0,0,0.18);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 12px;
-      white-space: pre-wrap;
-      font-family: Consolas, monospace;
-      font-size: 0.85rem;
-      line-height: 1.7;
-    }
-
-    .item-list {
-      min-height: 90px;
-      color: #ffe8a8;
-    }
-
-    .debug-panel {
-      max-height: 300px;
-      overflow: auto;
-      color: #f9d3d3;
-    }
-
-    summary {
-      cursor: pointer;
-      color: #ffcad7;
-      font-weight: 700;
-    }
-
-    .pack-list {
-      list-style: none;
-      padding: 12px;
-      margin-top: 12px;
-    }
-
-    .pack-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      cursor: grab;
-    }
-
-    .pack-item .meta { flex: 1; }
-    .pack-item .name { display: block; font-weight: 700; color: white; }
-    .pack-item .version { display: block; color: var(--muted); font-size: 0.84rem; }
-    .grip { color: rgba(255,255,255,0.5); font-size: 1.1rem; }
-    .remove-btn {
-      border: 0;
-      background: transparent;
-      color: #ff9aa2;
-      cursor: pointer;
-      font-size: 1.1rem;
-    }
-
-    .sortable-ghost {
-      opacity: 0.45;
-      border: 1px dashed rgba(255,130,130,0.8);
-    }
-
-    .search-box {
-      width: 100%;
-      margin-bottom: 10px;
-    }
-
-    .dropzone {
-      position: relative;
-      border: 1px dashed rgba(255, 170, 170, 0.5);
-      border-radius: 14px;
-      padding: 26px 18px;
-      text-align: center;
-      cursor: pointer;
-      background: rgba(255,255,255,0.02);
-      transition: 0.2s ease;
-    }
-
-    .dropzone:hover,
-    .dropzone.drag {
-      border-color: rgba(255, 132, 132, 0.8);
-      background: rgba(255, 98, 98, 0.08);
-      box-shadow: 0 0 18px rgba(255, 99, 99, 0.15);
-    }
-
-    .dropzone input[type="file"] {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-    }
-
-    .dropzone .title {
-      font-weight: 700;
-      color: white;
-      margin-bottom: 6px;
-    }
-
-    .dropzone .hint {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
-    .file-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .file-tag {
-      background: rgba(255, 122, 122, 0.12);
-      color: #ffdada;
-      border: 1px solid rgba(255, 157, 157, 0.18);
-      border-radius: 999px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-    }
-
-    .slider-wrap {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      background: rgba(0,0,0,0.18);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-
-    input[type="range"] { flex: 1; accent-color: #ff6767; }
-
-    .slider-value {
-      min-width: 60px;
-      font-weight: 900;
-      text-align: center;
-      color: #ffe1e1;
-      background: rgba(255, 116, 116, 0.1);
-      border: 1px solid rgba(255, 150, 150, 0.18);
-      border-radius: 10px;
-      padding: 6px 8px;
-    }
-
-    .log-panel {
-      background: rgba(0,0,0,0.25);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 14px;
-      max-height: 420px;
-      overflow: auto;
-      font-family: Consolas, monospace;
-      font-size: 0.78rem;
-      line-height: 1.7;
-    }
-
-    .log-line {
-      white-space: pre-wrap;
-      word-break: break-word;
-      color: #fbe6e6;
-    }
-    .log-info { color: #b9d0ff; }
-    .log-success { color: #9af5c7; }
-    .log-warning { color: #ffd166; }
-    .log-error { color: #ff9aa7; }
-    .log-dim { color: #ddb2b2; }
-    .log-mod { color: #ffbc8f; }
-
-    .spinner {
-      display: inline-block;
-      width: 17px;
-      height: 17px;
-      border: 2px solid rgba(255,255,255,0.2);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      vertical-align: middle;
-      margin-right: 8px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    @media (max-width: 700px) {
-      body { padding: 12px; }
-      .panel { padding: 16px; }
-      .topbar { padding: 14px 16px; }
-      .action-row { flex-direction: column; }
-      .btn { width: 100%; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Mod Tools</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; color: #fff; }
+        .nav-bar { background: rgba(0,0,0,0.4); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,0.1); padding: 15px 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; position: sticky; top: 0; z-index: 100; }
+        .nav-btn { padding: 10px 18px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(255,255,255,0.05); color: #ccc; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .nav-btn.active { background: linear-gradient(135deg, #4ade80, #22c55e); color: #000; border-color: #4ade80; }
+        .tool-section { display: none; padding: 30px 20px; max-width: 700px; margin: 0 auto; }
+        .tool-section.active { display: block; }
+        .container { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+        h1 { margin-bottom: 10px; font-size: 1.6rem; color: #4ade80; text-align: center; }
+        .subtitle { text-align: center; color: #ccc; font-size: 0.9rem; margin-bottom: 25px; }
+        p { color: #ccc; font-size: 0.95rem; margin-bottom: 15px; }
+        .btn { display: inline-block; padding: 12px 24px; margin: 8px; border: none; border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+        .btn-blue:hover { background: linear-gradient(135deg, #60a5fa, #3b82f6); transform: translateY(-2px); box-shadow: 0 10px 30px rgba(59,130,246,0.4); }
+        .btn-green { background: linear-gradient(135deg, #4ade80, #22c55e); color: #000; }
+        .btn-green:hover { background: linear-gradient(135deg, #86efac, #4ade80); transform: translateY(-2px); box-shadow: 0 10px 30px rgba(74,222,128,0.4); }
+        .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+        .btn-red:hover { background: linear-gradient(135deg, #f87171, #ef4444); transform: translateY(-2px); }
+        .btn-orange { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; }
+        .btn-orange:hover { background: linear-gradient(135deg, #fbbf24, #f59e0b); transform: translateY(-2px); }
+        .btn:disabled { background: #555; color: #999; cursor: not-allowed; transform: none; box-shadow: none; }
+        input[type="file"] { display: none; }
+        input[type="text"], input[type="number"], textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(0,0,0,0.3); color: #fff; font-size: 0.95rem; }
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus { outline: none; border-color: #4ade80; }
+        label { display: block; color: #93c5fd; font-size: 0.9rem; margin-top: 12px; margin-bottom: 4px; font-weight: 600; }
+        .file-list { margin: 15px 0; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); min-height: 60px; max-height: 250px; overflow-y: auto; text-align: left; }
+        .file-item { padding: 8px 12px; margin: 5px 0; background: rgba(74,222,128,0.1); border-radius: 6px; color: #4ade80; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; }
+        .file-item .remove-btn { background: rgba(239,68,68,0.3); border: none; color: #fca5a5; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+        .file-item .remove-btn:hover { background: rgba(239,68,68,0.5); }
+        .no-file { color: #888; text-align: center; padding: 20px; }
+        .alert { background: rgba(239,68,68,0.2); border: 1px solid #ef4444; color: #fca5a5; padding: 10px; border-radius: 8px; margin-top: 10px; display: none; }
+        .success { background: rgba(74,222,128,0.2); border: 1px solid #4ade80; color: #86efac; padding: 15px; border-radius: 8px; margin-top: 15px; display: none; }
+        .info-box { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); border-radius: 10px; padding: 15px; margin-top: 20px; text-align: left; font-size: 0.85rem; color: #93c5fd; }
+        .info-box h3 { color: #60a5fa; margin-bottom: 10px; }
+        .info-box ol, .info-box ul { margin-left: 20px; line-height: 1.6; }
+        .loading { display: none; margin-top: 15px; color: #fbbf24; text-align: center; }
+        .spinner { border: 3px solid rgba(251,191,36,0.3); border-top: 3px solid #fbbf24; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 10px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .drop-zone { border: 2px dashed rgba(74,222,128,0.4); border-radius: 12px; padding: 30px; text-align: center; margin: 15px 0; transition: all 0.3s; cursor: pointer; }
+        .drop-zone:hover, .drop-zone.dragover { border-color: #4ade80; background: rgba(74,222,128,0.05); }
+        .drop-zone p { color: #93c5fd; margin: 0; }
+        .range-container { display: flex; align-items: center; gap: 15px; margin: 15px 0; }
+        .range-container input[type="range"] { flex: 1; height: 8px; -webkit-appearance: none; background: rgba(255,255,255,0.1); border-radius: 4px; outline: none; }
+        .range-container input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; background: #4ade80; border-radius: 50%; cursor: pointer; }
+        .range-value { min-width: 50px; text-align: center; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px; color: #4ade80; font-weight: 600; }
+        .debug-panel { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 15px; margin: 15px 0; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; color: #fbbf24; display: none; }
+        .debug-panel.show { display: block; }
+        .log-box { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 15px; margin: 15px 0; max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 0.85rem; color: #93c5fd; text-align: left; }
+        .icon-big { font-size: 3rem; text-align: center; margin-bottom: 15px; }
+        .text-center { text-align: center; }
+        .mt-10 { margin-top: 10px; } .mt-15 { margin-top: 15px; }
+        @media (max-width: 600px) { .nav-btn { padding: 8px 12px; font-size: 0.8rem; } .container { padding: 20px; } h1 { font-size: 1.3rem; } }
+    </style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">EMC <span>Forge</span></div>
-      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-    </header>
 
-    <nav id="mainNav">
-      <button class="active" data-target="emcPanel">EMC Forge</button>
-      <button data-target="addonPanel">Gerar MCAddon</button>
-      <button data-target="loadOrderPanel">Load Order</button>
-      <button data-target="orePanel">Ore Booster</button>
-      <button data-target="aboutPanel">Sobre</button>
-    </nav>
+<nav class="nav-bar">
+    <button class="nav-btn active" onclick="showTool('mcaddon', this)"> Criar MCAddon</button>
+    <button class="nav-btn" onclick="showTool('puxador', this)">🔗 Gerador com Dependências</button>
+    <button class="nav-btn" onclick="showTool('emc', this)">💉 Injetor EMC</button>
+    <button class="nav-btn" onclick="showTool('ore', this)">⚡ Ore Booster</button>
+</nav>
 
-    <section id="emcPanel" class="panel active">
-      <h1>EMC Forge</h1>
-
-      <div class="card">
-        <h3>1. Selecionar mods externos</h3>
-        <p>Analisa arquivos externos e coleta identifiers dos JSONs internos.</p>
-        <input type="file" id="modsInput" accept=".mcaddon,.mcpack,.zip" multiple />
-        <div class="action-row">
-          <button class="btn primary" id="btnAnalyzeMods">🔍 Analisar Mods</button>
+<!-- ========== CRIAR MCADDON ========== -->
+<section id="tool-mcaddon" class="tool-section active">
+    <div class="container">
+        <div class="icon-big">📦</div>
+        <h1>Criar MCAddon</h1>
+        <p class="subtitle">Combine .mcpack e .mcaddon em um único .mcaddon</p>
+        <input type="file" id="mcaddon-fileInput" accept=".mcpack,.mcaddon" multiple>
+        <div class="text-center">
+            <button class="btn btn-blue" onclick="document.getElementById('mcaddon-fileInput').click()">📁 Selecionar Mods</button>
         </div>
-        <div id="modsStatus" class="status"></div>
-        <div id="externalItemList" class="item-list">Nenhum item encontrado ainda.</div>
-      </div>
-
-      <div class="card">
-        <h3>2. Selecionar ProjectE alvo</h3>
-        <p>Extrai o objeto He do _bundle.js e procura itens project_emc faltantes.</p>
-        <input type="file" id="projectEInput" accept=".mcaddon,.mcpack,.zip" />
-        <div class="action-row">
-          <button class="btn success" id="btnLoadProjectE">📦 Carregar ProjectE</button>
+        <div class="file-list" id="mcaddon-fileList"><div class="no-file">Nenhum arquivo selecionado</div></div>
+        <div class="alert" id="mcaddon-alertMsg"></div>
+        <div class="text-center">
+            <button class="btn btn-green" id="mcaddon-createBtn" disabled onclick="createMcaddon()">🎮 Criar .mcaddon</button>
         </div>
-        <div id="peStatus" class="status"></div>
-
-        <details>
-          <summary>Painel de debug</summary>
-          <div id="debugPanel" class="debug-panel">Aguardando análise do ProjectE...</div>
-        </details>
-
-        <div id="peItemList" class="item-list">Nenhum item processado ainda.</div>
-      </div>
-
-      <div class="card">
-        <h3>3. Gerar mod modificado</h3>
-        <p>Os itens analisados receberão EMC 50 sem sobrescrever os valores originais.</p>
-        <div class="action-row">
-          <button class="btn success" id="btnGenerate">🚀 Gerar e Baixar</button>
-          <button class="btn secondary" id="btnCopyCode">📋 Copiar Código</button>
+        <div class="loading" id="mcaddon-loading"><div class="spinner"></div><p>Processando mods...</p></div>
+        <div class="success" id="mcaddon-successMsg"></div>
+        <div class="debug-panel" id="mcaddon-debug">
+            <strong>🔍 Debug:</strong>
+            <div id="mcaddon-debugContent">Aguardando...</div>
         </div>
-        <div id="generateStatus" class="status"></div>
-      </div>
-    </section>
-
-    <section id="addonPanel" class="panel">
-      <h2>Gerar MCAddon</h2>
-      <div class="card">
-        <p>Combine vários mods em um único .mcaddon seguindo as regras de pastas de Bedrock.</p>
-        <input type="file" id="combineFiles" accept=".mcaddon,.mcpack" multiple />
-        <div class="action-row">
-          <button class="btn primary" id="createMcaddonBtn">🎮 Criar MCAddon</button>
+        <div class="info-box">
+            <h3>📋 Regras:</h3>
+            <ol>
+                <li><strong>.mcpack</strong> → extrai direto na raiz</li>
+                <li><strong>.mcaddon com 2 pastas</strong> → extrai direto (BP + RP)</li>
+                <li><strong>.mcaddon com 2 .mcpack na raiz</strong> → extrai conteúdo de cada</li>
+                <li><strong>Outros (1 pasta, 3+)</strong> → coloca em modX</li>
+            </ol>
+            <p style="margin-top:10px;">⚠️ Limite máximo: <strong>100 arquivos</strong></p>
         </div>
-        <div id="combineFileList" class="file-tags"></div>
-        <div id="combineStatus" class="status"></div>
-      </div>
-    </section>
+    </div>
+</section>
 
-    <section id="loadOrderPanel" class="panel">
-      <h2>Load Order</h2>
-      <div class="card">
-        <p>Carregue os packs, reordene e gere um master pack com dependências.</p>
-        <input type="file" id="loadFiles" accept=".mcpack,.mcaddon,.zip" multiple />
-        <div class="action-row">
-          <button class="btn primary" id="loadBtn">📦 Carregar Packs</button>
+<!-- ========== GERADOR COM DEPENDÊNCIAS ========== -->
+<section id="tool-puxador" class="tool-section">
+    <div class="container">
+        <div class="icon-big">🔗</div>
+        <h1>Gerador de Mod com Dependências</h1>
+        <p class="subtitle">Crie um mod que puxa outros mods como dependência</p>
+        <h3 style="color:#60a5fa; margin-bottom:10px;">1. Selecione os mods (.mcaddon / .mcpack)</h3>
+        <input type="file" id="puxador-fileInput" accept=".mcpack,.mcaddon" multiple>
+        <div class="drop-zone" id="puxador-dropZone" onclick="document.getElementById('puxador-fileInput').click()">
+            <p> Toque ou arraste arquivos aqui</p>
+            <p style="font-size:0.8rem; color:#888; margin-top:5px;">.mcaddon · .mcpack</p>
         </div>
-        <div class="search-box">
-          <input type="search" id="searchPacks" placeholder="🔍 Pesquisar packs..." />
+        <h3 style="color:#60a5fa; margin:15px 0 10px;">2. Lista de mods</h3>
+        <div class="file-list" id="puxador-fileList"><div class="no-file">Nenhum mod adicionado</div></div>
+        <div class="text-center"><button class="btn btn-red" onclick="clearPuxadorList()">🗑 Limpar lista</button></div>
+        <h3 style="color:#60a5fa; margin:20px 0 10px;">3. Configurações</h3>
+        <label>Nome do pacote:</label><input type="text" id="puxador-name" placeholder="Ex: Meu Pack de Mods">
+        <label>Descrição:</label><textarea id="puxador-desc" rows="2" placeholder="Descrição do mod"></textarea>
+        <label>Versão:</label><input type="text" id="puxador-version" value="1.0.0">
+        <label>UUID (deixe vazio para gerar):</label><input type="text" id="puxador-uuid" placeholder="Deixe vazio">
+        <label>Ícone (PNG, opcional):</label><input type="file" id="puxador-icon" accept="image/png">
+        <h3 style="color:#60a5fa; margin:20px 0 10px;">4. Gerar</h3>
+        <div class="text-center"><button class="btn btn-green" onclick="generatePuxador()">⬇️ Gerar e baixar .mcaddon</button></div>
+        <div class="loading" id="puxador-loading"><div class="spinner"></div><p>Gerando mod...</p></div>
+        <div class="alert" id="puxador-alertMsg"></div>
+        <div class="success" id="puxador-successMsg"></div>
+    </div>
+</section>
+
+<!-- ========== INJETOR EMC ========== -->
+<section id="tool-emc" class="tool-section">
+    <div class="container">
+        <div class="icon-big">💉</div>
+        <h1>Injetor de EMC - ProjectE</h1>
+        <p class="subtitle">Varredura de mods externos + código interno</p>
+
+        <h3 style="color:#60a5fa; margin-bottom:10px;">1. Selecionar Mods Externos (.mcaddon / .mcpack)</h3>
+        <p style="font-size:0.85rem; color:#93c5fd;">Selecione mods de outros criadores. O sistema extrairá os identifiers dos arquivos .json internos.</p>
+        <input type="file" id="emc-externalInput" accept=".mcpack,.mcaddon" multiple>
+        <div class="text-center">
+            <button class="btn btn-blue" onclick="document.getElementById('emc-externalInput').click()">📁 Selecionar Mods Externos</button>
         </div>
-        <ul id="packList" class="pack-list"></ul>
-        <div class="action-row">
-          <button class="btn success" id="generateMasterPackBtn">⚙️ Gerar Master Pack</button>
+        <div class="file-list" id="emc-externalList"><div class="no-file">Itens de mods externos encontrados (0): Nenhum item encontrado ainda.</div></div>
+
+        <h3 style="color:#60a5fa; margin:20px 0 10px;">2. Selecionar ProjectE Alvo (.mcaddon / .mcpack)</h3>
+        <p style="font-size:0.85rem; color:#93c5fd;">O sistema lerá o _bundle.js, extrairá o objeto He e varrerá todo o código em busca de "project_emc:..." faltantes.</p>
+        <input type="file" id="emc-targetInput" accept=".mcpack,.mcaddon">
+        <div class="text-center">
+            <button class="btn btn-blue" onclick="document.getElementById('emc-targetInput').click()"> Selecionar ProjectE</button>
+            <button class="btn btn-orange" onclick="analyzeProjectE()">📦 Carregar e Analisar ProjectE</button>
         </div>
-      </div>
-    </section>
+        <div class="debug-panel" id="emc-debugPanel"><strong>🛠️ Painel de Debug Detalhado</strong><p>Aguardando análise do ProjectE...</p></div>
+        <div class="file-list" id="emc-targetList"><div class="no-file">Itens do ProjectE adicionados ao He (0): Nenhum item processado ainda.</div></div>
 
-    <section id="orePanel" class="panel">
-      <h2>Ore Booster</h2>
-      <div class="card">
-        <label class="dropzone" id="dzMods">
-          <div class="title">Toque ou arraste até 9 arquivos</div>
-          <div class="hint">.mcaddon · .mcpack · .zip</div>
-          <input type="file" id="inMods" accept=".mcaddon,.mcpack,.zip" multiple />
-        </label>
-        <div id="oreFileList" class="file-tags"></div>
-
-        <div class="card" style="margin-top: 18px; margin-bottom: 0; background: rgba(0,0,0,0.12);">
-          <h3 style="margin-bottom: 12px;">Fator de boost</h3>
-          <div class="slider-wrap">
-            <span class="muted">1x</span>
-            <input type="range" id="multiplier" min="1" max="50" value="5" />
-            <span class="muted">50x</span>
-            <div class="slider-value" id="multValue">5x</div>
-          </div>
+        <h3 style="color:#60a5fa; margin:20px 0 10px;">3. Gerar Mod Modificado</h3>
+        <div class="info-box">
+            <h3>ℹ️ Como usar:</h3>
+            <ul>
+                <li><strong>Se você está usando o SITE:</strong> clique em "Gerar e Baixar" para baixar o arquivo .mcaddon pronto</li>
+                <li><strong>Se você está usando o APK:</strong> use o botão "Copiar Código" abaixo para abrir o texto e copiar manualmente</li>
+            </ul>
+            <p class="mt-10">Todos os itens encontrados (externos + ProjectE faltante) receberão <code>emc_value: 50</code> sem sobrescrever os originais.</p>
         </div>
-
-        <div class="action-row">
-          <button class="btn success" id="btnProcessOre" disabled>🚀 Processar e Baixar</button>
+        <div class="text-center mt-15">
+            <button class="btn btn-green" id="emc-generateBtn" onclick="generateEMC()">🚀 Gerar e Baixar ProjectE Modificado</button>
+            <button class="btn btn-blue" onclick="copyEMCCode()">📋 Copiar Código para Área de Transferência (Para APK)</button>
         </div>
-        <div id="oreStatus" class="status"></div>
-      </div>
+        <div class="loading" id="emc-loading"><div class="spinner"></div><p>Processando...</p></div>
+        <div class="alert" id="emc-alertMsg"></div>
+        <div class="success" id="emc-successMsg"></div>
 
-      <div class="card">
-        <h3>Log de processamento</h3>
-        <div class="log-panel" id="logPanel">
-          <div class="log-line log-dim">Aguardando seleção de arquivos...</div>
+        <div class="info-box">
+            <h3>ℹ️ Como usar no APK:</h3>
+            <ol>
+                <li>Clique no botão "Copiar Código"</li>
+                <li>Uma nova página abrirá com o código</li>
+                <li>Segure o dedo na tela e escolha "Selecionar Tudo"</li>
+                <li>Clique em "Copiar"</li>
+                <li>Cole em um editor de texto e salve como _bundle.js</li>
+            </ol>
         </div>
-      </div>
-    </section>
+    </div>
+</section>
 
-    <section id="aboutPanel" class="panel">
-      <h2>Sobre</h2>
-      <div class="card">
-        <p>O EMC Forge une as ferramentas principais para o ecossistema Minecraft Bedrock:</p>
-        <ul>
-          <li>injeção de EMC em ProjectE</li>
-          <li>combinação de packs em um único .mcaddon</li>
-          <li>organização de load order para dependências</li>
-          <li>ore booster para aumentar geração de minérios</li>
-        </ul>
-        <p class="muted">Tudo funcionando em um único site profissional, responsivo e pronto para GitHub Pages.</p>
-      </div>
-    </section>
-  </div>
+<!-- ========== ORE BOOSTER ========== -->
+<section id="tool-ore" class="tool-section">
+    <div class="container">
+        <div class="icon-big"></div>
+        <h1>Ore Booster Universal</h1>
+        <p class="subtitle">Potencialize a geração de minérios</p>
+        <h3 style="color:#60a5fa; margin-bottom:10px;">📁 Selecione seus Mods</h3>
+        <input type="file" id="ore-fileInput" accept=".mcaddon,.mcpack,.zip" multiple>
+        <div class="drop-zone" id="ore-dropZone" onclick="document.getElementById('ore-fileInput').click()">
+            <p> Toque ou arraste até 100 arquivos</p>
+            <p style="font-size:0.8rem; color:#888; margin-top:5px;">.mcaddon · .mcpack · .zip</p>
+        </div>
+        <div class="info-box">
+            <h3>O que será modificado?</h3>
+            <ul>
+                <li><code>minecraft:feature_rules</code> → multiplica <code>iterations</code></li>
+                <li><code>minecraft:ore_feature</code> → multiplica <code>count</code></li>
+                <li><code>minecraft:scatter_feature</code> → multiplica <code>iterations</code> e <code>size</code></li>
+            </ul>
+            <p style="margin-top:10px;">⚠️ Limite máximo: <strong>100 arquivos</strong> • Todos os mods processados vêm em <strong>1 único ZIP</strong></p>
+        </div>
+        <h3 style="color:#60a5fa; margin:20px 0 10px;">⚙️ Fator de Boost</h3>
+        <div class="range-container">
+            <input type="range" id="ore-boost" min="1" max="50" value="5" oninput="updateBoostValue(this.value)">
+            <div class="range-value" id="ore-boostValue">5x</div>
+        </div>
+        <div class="text-center">
+            <button class="btn btn-green" onclick="processOreMods()">🚀 PROCESSAR E BAIXAR TODOS</button>
+        </div>
+        <div class="loading" id="ore-loading"><div class="spinner"></div><p>Processando...</p></div>
+        <h3 style="color:#60a5fa; margin:20px 0 10px;">📋 Log</h3>
+        <div class="log-box" id="ore-log">Aguardando...</div>
+        <div class="alert" id="ore-alertMsg"></div>
+        <div class="success" id="ore-successMsg"></div>
+    </div>
+</section>
 
-  <script>
-    const menuToggle = document.getElementById('menuToggle');
-    const mainNav = document.getElementById('mainNav');
-    const navButtons = Array.from(document.querySelectorAll('nav button'));
-    const panels = Array.from(document.querySelectorAll('.panel'));
+<script>
+function showTool(name, btn) {
+    document.querySelectorAll('.tool-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tool-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+}
 
-    menuToggle.addEventListener('click', () => mainNav.classList.toggle('open'));
+// ==========================================
+// CRIAR MCADDON
+// ==========================================
+let mcaddonFiles = [];
 
-    navButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const target = button.dataset.target;
-        navButtons.forEach((btn) => btn.classList.toggle('active', btn === button));
-        panels.forEach((panel) => panel.classList.toggle('active', panel.id === target));
-        mainNav.classList.remove('open');
-      });
+document.getElementById('mcaddon-fileInput').addEventListener('change', function(e) {
+    const arquivos = Array.from(e.target.files);
+    const fileList = document.getElementById('mcaddon-fileList');
+    const alertMsg = document.getElementById('mcaddon-alertMsg');
+
+    if (arquivos.length === 0) {
+        fileList.innerHTML = '<div class="no-file">Nenhum arquivo selecionado</div>';
+        document.getElementById('mcaddon-createBtn').disabled = true;
+        return;
+    }
+
+    if (arquivos.length > 100) {
+        alertMsg.textContent = `⚠️ Limite máximo de 100 arquivos! Você selecionou ${arquivos.length}.`;
+        alertMsg.style.display = 'block';
+        e.target.value = '';
+        fileList.innerHTML = '<div class="no-file">Nenhum arquivo selecionado</div>';
+        document.getElementById('mcaddon-createBtn').disabled = true;
+        return;
+    }
+
+    const invalidos = arquivos.filter(f => {
+        const n = f.name.toLowerCase();
+        return !n.endsWith('.mcpack') && !n.endsWith('.mcaddon');
     });
 
-    const appState = {
-      foundExternalItems: new Set(),
-      foundProjectEItems: new Set(),
-      heObject: {},
-      projectEZip: null,
-      projectEBundleText: '',
-      exactHeDeclarationString: '',
-      loadPacks: [],
-      combineFiles: [],
-      oreFiles: []
-    };
-
-    const toastContainer = document.createElement('div');
-    toastContainer.style.position = 'fixed';
-    toastContainer.style.right = '18px';
-    toastContainer.style.bottom = '18px';
-    toastContainer.style.zIndex = '9999';
-    document.body.appendChild(toastContainer);
-
-    function addToast(message, success = false) {
-      const toast = document.createElement('div');
-      toast.style.marginTop = '10px';
-      toast.style.padding = '12px 16px';
-      toast.style.borderRadius = '12px';
-      toast.style.color = '#fff';
-      toast.style.boxShadow = '0 12px 28px rgba(0,0,0,0.22)';
-      toast.style.background = success ? 'linear-gradient(135deg, #4fc39d, #32a574)' : 'linear-gradient(135deg, #ff6060, #d9374c)';
-      toast.textContent = message;
-      toastContainer.appendChild(toast);
-      setTimeout(() => toast.remove(), 3500);
-    }
-
-    function showStatus(elementId, msg, isError = false) {
-      const el = document.getElementById(elementId);
-      if (!el) return;
-      el.textContent = msg;
-      el.className = `status ${isError ? 'error' : 'success'}`;
-    }
-
-    function logDebug(message, type = 'info') {
-      const panel = document.getElementById('debugPanel');
-      if (!panel) return;
-      const row = document.createElement('div');
-      row.className = `log-line log-${type}`;
-      row.textContent = `[${type.toUpperCase()}] ${message}`;
-      panel.appendChild(row);
-      panel.scrollTop = panel.scrollHeight;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function buscarIdentifierRecursivo(obj, results) {
-      if (!obj || typeof obj !== 'object') return;
-      for (const key in obj) {
-        if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
-        const value = obj[key];
-        if (key === 'identifier' && typeof value === 'string' && value.includes(':')) {
-          results.push(value);
-        }
-        if (typeof value === 'object' && value !== null) {
-          buscarIdentifierRecursivo(value, results);
-        }
-      }
-    }
-
-    function extractHeObject(code) {
-      const regex = /var\s+He\s*=\s*(\{[\s\S]*?\});/;
-      const match = code.match(regex);
-      if (match && match[1]) {
-        try {
-          JSON.parse(match[1]);
-          appState.exactHeDeclarationString = match[0];
-          return match[1];
-        } catch (e) {}
-      }
-
-      const startMatch = code.match(/var\s+He\s*=\s*\{/);
-      if (!startMatch) throw new Error("Declaração 'var He=' não encontrada no _bundle.js");
-
-      const startIdx = code.indexOf(startMatch[0]);
-      const objectStartIdx = startIdx + startMatch[0].length - 1;
-      let braceCount = 0;
-      let inString = false;
-      let escapeNext = false;
-      let extracted = '';
-
-      for (let i = objectStartIdx; i < code.length; i++) {
-        const char = code[i];
-        if (escapeNext) {
-          escapeNext = false;
-          extracted += char;
-          continue;
-        }
-        if (char === '\\') {
-          escapeNext = true;
-          extracted += char;
-          continue;
-        }
-        if (char === '"' || char === "'") {
-          inString = !inString;
-          extracted += char;
-          continue;
-        }
-        if (inString) {
-          extracted += char;
-          continue;
-        }
-
-        if (char === '{') {
-          braceCount++;
-          extracted += char;
-        } else if (char === '}') {
-          braceCount--;
-          extracted += char;
-          if (braceCount === 0) {
-            if (code[i + 1] === ';') extracted += ';';
-            break;
-          }
-        } else {
-          extracted += char;
-        }
-      }
-
-      appState.exactHeDeclarationString = startMatch[0].slice(0, -1) + extracted;
-      let clean = extracted.trim();
-      if (clean.startsWith('{')) clean = clean.substring(1);
-      if (clean.endsWith('};')) clean = clean.substring(0, clean.length - 2);
-      else if (clean.endsWith('}')) clean = clean.substring(0, clean.length - 1);
-      return '{' + clean + '}';
-    }
-
-    async function processZipRecursively(zip) {
-      const entries = Object.values(zip.files).filter((f) => !f.dir);
-      for (const entry of entries) {
-        const name = entry.name.toLowerCase();
-        if (name.endsWith('.mcpack') || name.endsWith('.mcaddon') || name.endsWith('.zip')) {
-          try {
-            const buffer = await entry.async('arraybuffer');
-            const nested = await JSZip.loadAsync(buffer);
-            await processZipRecursively(nested);
-          } catch (e) {}
-          continue;
-        }
-
-        if (name.endsWith('.json')) {
-          try {
-            const text = await entry.async('string');
-            const extracted = new Set();
-
-            try {
-              const parsed = JSON.parse(text);
-              const temp = [];
-              buscarIdentifierRecursivo(parsed, temp);
-              temp.forEach((id) => {
-                if (id.includes(':') && !id.startsWith('minecraft:')) extracted.add(id);
-              });
-            } catch (e) {}
-
-            const regexBrutal = /"([a-zA-Z0-9_]+:[a-zA-Z0-9_]+)"/g;
-            let match;
-            while ((match = regexBrutal.exec(text)) !== null) {
-              const potential = match[1];
-              if (!potential.startsWith('minecraft:') && !potential.includes('/') && !potential.includes('\\') && !potential.includes('.') && potential.length > 5) {
-                extracted.add(potential);
-              }
-            }
-
-            extracted.forEach((item) => appState.foundExternalItems.add(item));
-          } catch (e) {}
-        }
-      }
-    }
-
-    document.getElementById('btnAnalyzeMods').addEventListener('click', async () => {
-      const files = document.getElementById('modsInput').files;
-      if (!files.length) {
-        showStatus('modsStatus', 'Selecione pelo menos um arquivo de mod.', true);
+    if (invalidos.length > 0) {
+        alertMsg.textContent = `⚠️ Apenas .mcpack e .mcaddon!`;
+        alertMsg.style.display = 'block';
+        e.target.value = '';
+        fileList.innerHTML = '<div class="no-file">Nenhum arquivo selecionado</div>';
+        document.getElementById('mcaddon-createBtn').disabled = true;
         return;
-      }
-
-      const btn = document.getElementById('btnAnalyzeMods');
-      btn.disabled = true;
-      appState.foundExternalItems.clear();
-      document.getElementById('externalItemList').textContent = 'Analisando...';
-
-      try {
-        for (const file of files) {
-          const buffer = await file.arrayBuffer();
-          const zip = await JSZip.loadAsync(buffer);
-          await processZipRecursively(zip);
-        }
-
-        const list = Array.from(appState.foundExternalItems).sort();
-        document.getElementById('externalItemList').textContent = list.length ? list.map((item) => `• ${item}`).join('\n') : 'Nenhum item válido encontrado.';
-        showStatus('modsStatus', `Análise concluída! ${list.length} itens únicos encontrados.`, false);
-      } catch (err) {
-        showStatus('modsStatus', `Erro: ${err.message}`, true);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    async function readBundleFromZip(file) {
-      const zip = await JSZip.loadAsync(await file.arrayBuffer());
-      const bundleFile = zip.file(/_bundle\.js$/i)[0];
-      if (!bundleFile) throw new Error("Arquivo '_bundle.js' não encontrado no pacote.");
-      return await bundleFile.async('string');
     }
 
-    document.getElementById('btnLoadProjectE').addEventListener('click', async () => {
-      const file = document.getElementById('projectEInput').files[0];
-      if (!file) {
-        showStatus('peStatus', 'Selecione o arquivo do ProjectE.', true);
-        return;
-      }
+    alertMsg.style.display = 'none';
+    mcaddonFiles = arquivos;
+    fileList.innerHTML = arquivos.map(f => {
+        const tipo = f.name.toLowerCase().endsWith('.mcpack') ? '📦' : '📁';
+        return `<div class="file-item">${tipo} ${f.name}</div>`;
+    }).join('');
+    document.getElementById('mcaddon-createBtn').disabled = false;
+});
 
-      const btn = document.getElementById('btnLoadProjectE');
-      btn.disabled = true;
-      document.getElementById('debugPanel').innerHTML = 'Iniciando varredura do ProjectE...';
-      appState.foundProjectEItems.clear();
-      appState.heObject = {};
+async function createMcaddon() {
+    if (mcaddonFiles.length === 0) { alert('Selecione os mods!'); return; }
 
-      try {
-        const bundleText = await readBundleFromZip(file);
-        appState.projectEBundleText = bundleText;
-        const heText = extractHeObject(bundleText);
-        appState.heObject = new Function('return ' + heText)();
+    const loading = document.getElementById('mcaddon-loading');
+    const successMsg = document.getElementById('mcaddon-successMsg');
+    const alertMsg = document.getElementById('mcaddon-alertMsg');
+    const createBtn = document.getElementById('mcaddon-createBtn');
+    const debugPanel = document.getElementById('mcaddon-debug');
+    const debugContent = document.getElementById('mcaddon-debugContent');
 
-        const regex = /"project_emc:([a-zA-Z0-9_]+)"/g;
-        let match;
-        while ((match = regex.exec(bundleText)) !== null) {
-          const item = `project_emc:${match[1]}`;
-          if (!(item in appState.heObject)) {
-            appState.heObject[item] = { emc_value: 50 };
-            appState.foundProjectEItems.add(item);
-          }
-        }
+    loading.style.display = 'block';
+    successMsg.style.display = 'none';
+    alertMsg.style.display = 'none';
+    createBtn.disabled = true;
+    debugPanel.classList.add('show');
+    debugContent.innerHTML = 'Analisando...<br>';
 
-        const items = Array.from(appState.foundProjectEItems).sort();
-        document.getElementById('peItemList').textContent = items.length ? items.map((item) => `• ${item} (EMC: 50)`).join('\n') : 'Todos os itens do ProjectE já estavam registrados no He.';
-        showStatus('peStatus', `ProjectE carregado com sucesso! ${items.length} itens faltantes adicionados ao He.`, false);
-        logDebug(`Objeto He carregado com ${Object.keys(appState.heObject).length} entradas.`, 'success');
-      } catch (err) {
-        showStatus('peStatus', `Erro ao carregar ProjectE: ${err.message}`, true);
-        logDebug(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    function openCodeInNewTab() {
-      if (!appState.projectEBundleText) {
-        showStatus('generateStatus', 'Carregue o ProjectE antes de copiar o código.', true);
-        return;
-      }
-
-      try {
-        const matchHe = appState.projectEBundleText.match(/var\s+He\s*=\s*(\{[\s\S]*?\});/);
-        if (!matchHe) throw new Error("Objeto 'He' não encontrado no bundle.");
-
-        let heObject = new Function('return ' + matchHe[1])();
-
-        for (const item of appState.foundExternalItems) {
-          if (!(item in heObject)) heObject[item] = { emc_value: 50 };
-        }
-
-        for (const item of appState.foundProjectEItems) {
-          if (!(item in heObject)) heObject[item] = { emc_value: 50 };
-        }
-
-        const newHeText = JSON.stringify(heObject, null, 2);
-        const newBundle = appState.projectEBundleText.replace(matchHe[0], `var He=${newHeText};`);
-        const blob = new Blob([newBundle], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const win = window.open(url, '_blank');
-        if (!win) throw new Error('Pop-up bloqueado. Permita pop-ups para abrir o código.');
-
-        showStatus('generateStatus', 'Código aberto em nova aba. Selecione tudo e copie.', false);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (err) {
-        showStatus('generateStatus', `Erro ao abrir código: ${err.message}`, true);
-      }
-    }
-
-    document.getElementById('btnCopyCode').addEventListener('click', openCodeInNewTab);
-
-    document.getElementById('btnGenerate').addEventListener('click', async () => {
-      if (!appState.projectEBundleText) {
-        showStatus('generateStatus', 'Carregue o ProjectE antes de gerar o pacote.', true);
-        return;
-      }
-
-      try {
-        if (!appState.projectEZip) {
-          const file = document.getElementById('projectEInput').files[0];
-          if (!file) throw new Error('Selecione o ProjectE antes de gerar.');
-          appState.projectEZip = await JSZip.loadAsync(await file.arrayBuffer());
-        }
-
-        const matchHe = appState.projectEBundleText.match(/var\s+He\s*=\s*(\{[\s\S]*?\});/);
-        if (!matchHe) throw new Error("Objeto 'He' não encontrado no bundle.");
-
-        let heObject = new Function('return ' + matchHe[1])();
-        for (const item of appState.foundExternalItems) {
-          if (!(item in heObject)) heObject[item] = { emc_value: 50 };
-        }
-        for (const item of appState.foundProjectEItems) {
-          if (!(item in heObject)) heObject[item] = { emc_value: 50 };
-        }
-
-        const newBundle = appState.projectEBundleText.replace(matchHe[0], `var He=${JSON.stringify(heObject, null, 2)};`);
-        const bundleFile = appState.projectEZip.file(/_bundle\.js$/i)[0];
-        if (!bundleFile) throw new Error("Não foi possível localizar '_bundle.js' no pacote.");
-
-        appState.projectEZip.file(bundleFile.name, newBundle);
-        const blob = await appState.projectEZip.generateAsync({ type: 'blob' });
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'ProjectE_Modificado.mcaddon';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
-        showStatus('generateStatus', 'Arquivo gerado e baixado com sucesso!', false);
-      } catch (err) {
-        showStatus('generateStatus', `Erro na geração: ${err.message}`, true);
-      }
-    });
-
-    const combineInput = document.getElementById('combineFiles');
-    const combineList = document.getElementById('combineFileList');
-    const combineStatus = document.getElementById('combineStatus');
-    const createMcaddonBtn = document.getElementById('createMcaddonBtn');
-
-    combineInput.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files || []).filter((file) => /\.(mcpack|mcaddon)$/i.test(file.name));
-      appState.combineFiles = files;
-      combineList.innerHTML = files.length ? files.map((f) => `<span class="file-tag">${escapeHtml(f.name)}</span>`).join('') : '<span class="muted">Nenhum arquivo selecionado</span>';
-      createMcaddonBtn.disabled = files.length === 0;
-      if (!files.length) {
-        showStatus('combineStatus', 'Selecione pelo menos um arquivo .mcaddon ou .mcpack.', true);
-      } else {
-        combineStatus.className = 'status';
-      }
-    });
-
-    async function appendZipContents(sourceZip, targetZip, mode) {
-      for (const [path, entry] of Object.entries(sourceZip.files)) {
-        if (entry.dir) continue;
-        const data = await entry.async('uint8array');
-        if (mode === 'root-direct') {
-          const relative = path.split('/').slice(1).join('/');
-          if (relative) targetZip.file(relative, data);
-        } else if (mode === 'mod-folder') {
-          targetZip.file(`${mode.folder}/${path}`, data);
-        } else {
-          targetZip.file(path, data);
-        }
-      }
-    }
-
-    createMcaddonBtn.addEventListener('click', async () => {
-      if (!appState.combineFiles.length) {
-        showStatus('combineStatus', 'Selecione pelo menos um mod antes de criar.', true);
-        return;
-      }
-
-      try {
-        createMcaddonBtn.disabled = true;
-        showStatus('combineStatus', 'Processando mods...', false);
-
+    try {
         const mcaddonZip = new JSZip();
         let modCounter = 1;
+        let debugLog = '';
 
-        for (const file of appState.combineFiles) {
-          const zip = await JSZip.loadAsync(file);
-          const firstLevelFolders = [];
-          zip.forEach((relativePath, zipEntry) => {
-            if (!zipEntry.dir) {
-              const parts = relativePath.split('/');
-              if (parts.length > 1) {
-                const root = parts[0];
-                if (!firstLevelFolders.includes(root)) firstLevelFolders.push(root);
-              }
-            }
-          });
+        for (let i = 0; i < mcaddonFiles.length; i++) {
+            const file = mcaddonFiles[i];
+            const zip = await JSZip.loadAsync(file);
+            const isMcpack = file.name.toLowerCase().endsWith('.mcpack');
 
-          if (firstLevelFolders.length === 2) {
-            for (const folder of firstLevelFolders) {
-              zip.forEach(async (relativePath, zipEntry) => {
-                if (!zipEntry.dir && relativePath.startsWith(folder + '/')) {
-                  const relative = relativePath.slice(folder.length + 1);
-                  if (relative) mcaddonZip.file(relative, await zipEntry.async('uint8array'));
+            const firstLevelFolders = new Set();
+            const firstLevelMcpackFiles = [];
+
+            zip.forEach((relativePath, zipEntry) => {
+                if (!zipEntry.dir) {
+                    const parts = relativePath.split('/');
+                    if (parts.length === 1) {
+                        if (parts[0].toLowerCase().endsWith('.mcpack')) {
+                            firstLevelMcpackFiles.push(parts[0]);
+                        }
+                    } else if (parts.length > 1) {
+                        firstLevelFolders.add(parts[0]);
+                    }
                 }
-              });
-            }
-          } else {
-            const modFolder = `mod${modCounter}`;
-            zip.forEach(async (relativePath, zipEntry) => {
-              if (!zipEntry.dir) {
-                mcaddonZip.file(`${modFolder}/${relativePath}`, await zipEntry.async('uint8array'));
-              }
             });
-            modCounter++;
-          }
+
+            const foldersArray = Array.from(firstLevelFolders);
+
+            debugLog += `<br><strong>📄 ${file.name}</strong><br>`;
+            debugLog += `&nbsp;&nbsp;Tipo: ${isMcpack ? '.mcpack' : '.mcaddon'}<br>`;
+            debugLog += `&nbsp;&nbsp;Pastas 1º nível (${foldersArray.length}): ${foldersArray.join(', ') || 'nenhuma'}<br>`;
+            debugLog += `&nbsp;&nbsp;.mcpack na raiz (${firstLevelMcpackFiles.length}): ${firstLevelMcpackFiles.join(', ') || 'nenhum'}<br>`;
+
+            let extractedDirectly = false;
+            let caseUsed = '';
+
+            if (isMcpack) {
+                caseUsed = 'CASO 1: .mcpack → extrai direto';
+                zip.forEach((p, e) => { if (!e.dir) mcaddonZip.file(p, e.async('uint8array')); });
+                extractedDirectly = true;
+            }
+            else if (foldersArray.length === 2) {
+                caseUsed = 'CASO 2: 2 pastas → extrai direto';
+                for (const folder of foldersArray) {
+                    zip.forEach((p, e) => {
+                        if (p.startsWith(folder + '/') && !e.dir) mcaddonZip.file(p, e.async('uint8array'));
+                    });
+                }
+                extractedDirectly = true;
+            }
+            else if (firstLevelMcpackFiles.length === 2) {
+                caseUsed = 'CASO 3: 2 .mcpack na raiz → extrai conteúdo';
+                for (const mcpackName of firstLevelMcpackFiles) {
+                    const entry = zip.file(mcpackName);
+                    if (entry) {
+                        const data = await entry.async('uint8array');
+                        const inner = await JSZip.loadAsync(data);
+                        inner.forEach((p, e) => { if (!e.dir) mcaddonZip.file(p, e.async('uint8array')); });
+                    }
+                }
+                extractedDirectly = true;
+            }
+
+            if (!extractedDirectly) {
+                caseUsed = `CASO 4: outros → mod${modCounter}`;
+                const modFolder = `mod${modCounter}`;
+                zip.forEach((p, e) => { if (!e.dir) mcaddonZip.file(`${modFolder}/${p}`, e.async('uint8array')); });
+                modCounter++;
+            }
+
+            debugLog += `&nbsp;&nbsp;✅ ${caseUsed}<br>`;
         }
 
-        // Wait for all async zip.forEach operations to finish
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        debugContent.innerHTML = debugLog;
 
-        const blob = await mcaddonZip.generateAsync({ type: 'blob' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'Download.mods.mcaddon';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const content = await mcaddonZip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'Download.mods.mcaddon';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        showStatus('combineStatus', `✅ MCAddon criado com ${appState.combineFiles.length} mod(s)!`, false);
-      } catch (err) {
-        showStatus('combineStatus', `❌ Erro ao criar MCAddon: ${err.message}`, true);
-      } finally {
-        createMcaddonBtn.disabled = false;
-      }
-    });
+        successMsg.textContent = `✅ MCAddon criado com ${mcaddonFiles.length} mod(s)!`;
+        successMsg.style.display = 'block';
 
-    const loadInput = document.getElementById('loadFiles');
-    const packList = document.getElementById('packList');
-    const generateMasterPackBtn = document.getElementById('generateMasterPackBtn');
-    const searchInput = document.getElementById('searchPacks');
-    const loadBtn = document.getElementById('loadBtn');
-
-    async function extractManifestFromZip(file) {
-      const zip = await JSZip.loadAsync(await file.arrayBuffer());
-      const manifestFile = zip.file(/manifest\.json$/i)[0];
-      if (!manifestFile) throw new Error(`Nenhum manifest.json encontrado em ${file.name}.`);
-      const manifestText = await manifestFile.async('string');
-      const manifest = JSON.parse(manifestText);
-      if (!manifest.header || !manifest.header.uuid || !manifest.header.version) {
-        throw new Error(`Manifest inválido em ${file.name}.`);
-      }
-      return {
-        id: crypto.randomUUID(),
-        name: manifest.header.name || 'Pack sem nome',
-        uuid: manifest.header.uuid,
-        version: Array.isArray(manifest.header.version) ? manifest.header.version.join('.') : String(manifest.header.version),
-        versionArray: Array.isArray(manifest.header.version) ? manifest.header.version : [1, 0, 0],
-        sourceFile: file.name
-      };
+    } catch (error) {
+        alertMsg.textContent = `❌ Erro: ${error.message}`;
+        alertMsg.style.display = 'block';
+        debugContent.innerHTML += `<br><strong style="color:#ef4444">❌ ${error.message}</strong>`;
     }
 
-    function renderPackList() {
-      const term = searchInput.value.trim().toLowerCase();
-      const filtered = appState.loadPacks.filter((pack) => {
-        if (!term) return true;
-        return pack.name.toLowerCase().includes(term) || pack.uuid.toLowerCase().includes(term) || pack.sourceFile.toLowerCase().includes(term);
-      });
+    loading.style.display = 'none';
+    createBtn.disabled = false;
+}
 
-      packList.innerHTML = '';
-      if (!filtered.length) {
-        packList.innerHTML = '<li style="color: var(--muted);">Nenhum pack carregado ainda.</li>';
-        generateMasterPackBtn.disabled = true;
-        return;
-      }
+// ==========================================
+// GERADOR COM DEPENDÊNCIAS
+// ==========================================
+let puxadorMods = [];
 
-      generateMasterPackBtn.disabled = false;
-
-      filtered.forEach((pack) => {
-        const li = document.createElement('li');
-        li.className = 'pack-item';
-        li.innerHTML = `
-          <span class="grip">☰</span>
-          <div class="meta">
-            <span class="name">${escapeHtml(pack.name)}</span>
-            <span class="version">v${escapeHtml(pack.version)} | UUID: ${escapeHtml(pack.uuid.slice(0, 8))}...</span>
-          </div>
-          <button class="remove-btn" data-id="${pack.id}" aria-label="remover">✕</button>
-        `;
-        packList.appendChild(li);
-      });
-
-      new Sortable(packList, {
-        animation: 150,
-        handle: '.grip',
-        ghostClass: 'sortable-ghost',
-        onEnd: () => {
-          const ordered = Array.from(packList.children).map((node) => {
-            const id = node.querySelector('.remove-btn').dataset.id;
-            return appState.loadPacks.find((item) => item.id === id);
-          }).filter(Boolean);
-          appState.loadPacks = ordered;
-        }
-      });
-
-      packList.querySelectorAll('.remove-btn').forEach((button) => {
-        button.addEventListener('click', () => {
-          const id = button.dataset.id;
-          appState.loadPacks = appState.loadPacks.filter((pack) => pack.id !== id);
-          renderPackList();
-        });
-      });
-    }
-
-    loadBtn.addEventListener('click', async () => {
-      const files = Array.from(loadInput.files || []);
-      if (!files.length) {
-        addToast('Selecione ao menos um arquivo .mcpack/.mcaddon/.zip', false);
-        return;
-      }
-
-      loadBtn.disabled = true;
-      try {
-        const items = [];
-        for (const file of files) {
-          try {
-            const parsed = await extractManifestFromZip(file);
-            if (!appState.loadPacks.some((p) => p.uuid === parsed.uuid)) {
-              appState.loadPacks.push(parsed);
-              items.push(parsed.name);
-            }
-          } catch (err) {
-            addToast(`Arquivo ignorado: ${file.name} (${err.message})`, false);
-          }
-        }
-        renderPackList();
-        if (items.length) addToast(`${items.length} pack(s) carregado(s).`, true);
-      } finally {
-        loadBtn.disabled = false;
-      }
+document.getElementById('puxador-fileInput').addEventListener('change', function(e) {
+    Array.from(e.target.files).forEach(f => {
+        const n = f.name.toLowerCase();
+        if (n.endsWith('.mcpack') || n.endsWith('.mcaddon')) puxadorMods.push(f);
     });
+    updatePuxadorList();
+    e.target.value = '';
+});
 
-    searchInput.addEventListener('input', renderPackList);
+const puxadorDropZone = document.getElementById('puxador-dropZone');
+puxadorDropZone.addEventListener('dragover', e => { e.preventDefault(); puxadorDropZone.classList.add('dragover'); });
+puxadorDropZone.addEventListener('dragleave', () => puxadorDropZone.classList.remove('dragover'));
+puxadorDropZone.addEventListener('drop', e => {
+    e.preventDefault(); puxadorDropZone.classList.remove('dragover');
+    Array.from(e.dataTransfer.files).forEach(f => {
+        const n = f.name.toLowerCase();
+        if (n.endsWith('.mcpack') || n.endsWith('.mcaddon')) puxadorMods.push(f);
+    });
+    updatePuxadorList();
+});
 
-    generateMasterPackBtn.addEventListener('click', async () => {
-      if (!appState.loadPacks.length) {
-        addToast('Adicione ao menos um pack antes de gerar.', false);
-        return;
-      }
+function updatePuxadorList() {
+    const fl = document.getElementById('puxador-fileList');
+    if (puxadorMods.length === 0) { fl.innerHTML = '<div class="no-file">Nenhum mod adicionado</div>'; return; }
+    fl.innerHTML = puxadorMods.map((f, i) => `<div class="file-item"><span> ${f.name}</span><button class="remove-btn" onclick="removePuxadorMod(${i})">✕</button></div>`).join('');
+}
+function removePuxadorMod(i) { puxadorMods.splice(i, 1); updatePuxadorList(); }
+function clearPuxadorList() { puxadorMods = []; updatePuxadorList(); }
 
-      generateMasterPackBtn.disabled = true;
-      try {
-        const manifest = {
-          format_version: 2,
-          header: {
-            name: 'Master Pack - EMC Forge',
-            description: 'Pacote final com ordem de carregamento organizada.',
-            uuid: crypto.randomUUID(),
-            version: [1, 0, 0],
-            min_engine_version: [1, 20, 0]
-          },
-          modules: [{ type: 'data', uuid: crypto.randomUUID(), version: [1, 0, 0] }],
-          dependencies: appState.loadPacks.map((pack) => ({ uuid: pack.uuid, version: pack.versionArray }))
-        };
+function generateUUID() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+}
 
+async function generatePuxador() {
+    const alertMsg = document.getElementById('puxador-alertMsg');
+    const successMsg = document.getElementById('puxador-successMsg');
+    const loading = document.getElementById('puxador-loading');
+
+    const name = document.getElementById('puxador-name').value.trim();
+    const desc = document.getElementById('puxador-desc').value.trim();
+    const version = document.getElementById('puxador-version').value.trim() || '1.0.0';
+    let uuid = document.getElementById('puxador-uuid').value.trim();
+
+    if (!name) { alertMsg.textContent = '⚠️ Preencha o nome!'; alertMsg.style.display = 'block'; return; }
+    if (puxadorMods.length === 0) { alertMsg.textContent = '⚠️ Adicione mods!'; alertMsg.style.display = 'block'; return; }
+    if (!uuid) uuid = generateUUID();
+
+    alertMsg.style.display = 'none'; successMsg.style.display = 'none'; loading.style.display = 'block';
+
+    try {
         const zip = new JSZip();
-        zip.file('manifest.json', JSON.stringify(manifest, null, 2));
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ff5a5a';
-        ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = '#260707';
-        ctx.beginPath();
-        ctx.arc(64, 64, 30, 0, Math.PI * 2);
-        ctx.fill();
-        for (let i = 0; i < 8; i++) {
-          const angle = (i * Math.PI * 2) / 8;
-          const x = 64 + Math.cos(angle) * 38;
-          const y = 64 + Math.sin(angle) * 38;
-          ctx.beginPath();
-          ctx.arc(x, y, 8, 0, Math.PI * 2);
-          ctx.fill();
+        const deps = [];
+        for (const mod of puxadorMods) {
+            const mz = await JSZip.loadAsync(mod);
+            const mf = mz.file('manifest.json');
+            if (mf) {
+                const data = JSON.parse(await mf.async('string'));
+                if (data.header && data.header.uuid) deps.push({ uuid: data.header.uuid, version: data.header.version || [1,0,0], name: data.header.name || mod.name });
+            }
         }
 
-        const iconData = canvas.toDataURL('image/png').split(',')[1];
-        zip.file('pack_icon.png', iconData, { base64: true });
+        zip.file('manifest.json', JSON.stringify({
+            format_version: 2,
+            header: { name, description: desc || 'Mod com dependências', uuid, version: version.split('.').map(Number), min_engine_version: [1,20,0] },
+            modules: [{ type: 'data', uuid: generateUUID(), version: [1,0,0] }],
+            dependencies: deps.map(d => ({ uuid: d.uuid, version: d.version }))
+        }, null, 2));
 
-        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'Master_Pack_Ordenado.zip';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const iconInput = document.getElementById('puxador-icon');
+        if (iconInput.files[0]) zip.file('pack_icon.png', await iconInput.files[0].arrayBuffer());
+
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url; a.download = name.replace(/[^a-zA-Z0-9]/g, '_') + '.mcaddon';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        addToast('Master Pack gerado com sucesso!', true);
-      } catch (err) {
-        addToast(`Erro ao gerar master pack: ${err.message}`, false);
-      } finally {
-        generateMasterPackBtn.disabled = false;
-      }
-    });
 
-    const oreInput = document.getElementById('inMods');
-    const oreFileList = document.getElementById('oreFileList');
-    const btnProcessOre = document.getElementById('btnProcessOre');
-    const multInput = document.getElementById('multiplier');
-    const multValue = document.getElementById('multValue');
-    const oreStatus = document.getElementById('oreStatus');
-    const logPanel = document.getElementById('logPanel');
-
-    multInput.addEventListener('input', () => {
-      multValue.textContent = `${multInput.value}x`;
-    });
-
-    function updateOreSelection(files) {
-      appState.oreFiles = files;
-      oreFileList.innerHTML = files.length ? files.map((file) => `<span class="file-tag">${escapeHtml(file.name)}</span>`).join('') : '<span class="muted">Nenhum arquivo selecionado</span>';
-      btnProcessOre.disabled = files.length === 0;
+        successMsg.textContent = `✅ Mod "${name}" gerado com ${deps.length} dependência(s)!`;
+        successMsg.style.display = 'block';
+    } catch (error) {
+        alertMsg.textContent = `❌ Erro: ${error.message}`; alertMsg.style.display = 'block';
     }
+    loading.style.display = 'none';
+}
 
-    oreInput.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files || []).filter((file) => /\.(mcaddon|mcpack|zip)$/i.test(file.name)).slice(0, 9);
-      updateOreSelection(files);
-      if (!files.length) {
-        oreStatus.textContent = 'Selecione pelo menos um arquivo válido.';
-        oreStatus.className = 'status error';
-      } else {
-        oreStatus.className = 'status';
-      }
-    });
+// ==========================================
+// INJETOR EMC
+// ==========================================
+let emcExternalItems = [], emcProjectECode = null, emcProjectEItems = [], emcTargetFile = null;
 
-    const dzMods = document.getElementById('dzMods');
-    ['dragenter', 'dragover'].forEach((evt) => {
-      dzMods.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dzMods.classList.add('drag');
-      });
-    });
-    ['dragleave', 'drop'].forEach((evt) => {
-      dzMods.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dzMods.classList.remove('drag');
-      });
-    });
-    dzMods.addEventListener('drop', (e) => {
-      const files = Array.from(e.dataTransfer.files || []).filter((file) => /\.(mcaddon|mcpack|zip)$/i.test(file.name)).slice(0, 9);
-      updateOreSelection(files);
-    });
-
-    function oreLog(msg, type = 'info') {
-      const row = document.createElement('div');
-      row.className = `log-line log-${type}`;
-      row.textContent = msg;
-      logPanel.appendChild(row);
-      logPanel.scrollTop = logPanel.scrollHeight;
-    }
-
-    function oreStatusSet(msg, type = 'success') {
-      oreStatus.textContent = msg;
-      oreStatus.className = `status ${type}`;
-    }
-
-    function triggerDownload(blob, fileName) {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-
-    async function processSingleOreMod(file, factor) {
-      oreLog(`📂 Lendo: ${file.name}...`, 'info');
-      const buffer = await file.arrayBuffer();
-      let zip;
-      try {
-        zip = await JSZip.loadAsync(buffer);
-      } catch (e) {
-        throw new Error('Arquivo não é um ZIP válido.');
-      }
-
-      let modifiedCount = 0;
-      const modifications = [];
-      const jsonEntries = [];
-      zip.forEach((relativePath, entry) => {
-        if (!entry.dir && relativePath.toLowerCase().endsWith('.json')) {
-          jsonEntries.push({ path: relativePath, entry });
-        }
-      });
-
-      oreLog(`🔎 Analisando ${jsonEntries.length} arquivos JSON...`, 'dim');
-
-      for (const { path, entry } of jsonEntries) {
-        try {
-          const text = await entry.async('string');
-          let obj;
-          try {
-            obj = JSON.parse(text);
-          } catch (parseErr) {
-            continue;
-          }
-
-          let changed = false;
-          const changes = [];
-
-          if (obj['minecraft:feature_rules']) {
-            const fr = obj['minecraft:feature_rules'];
-            if (fr.distribution && typeof fr.distribution.iterations === 'number') {
-              const oldVal = fr.distribution.iterations;
-              const newVal = Math.max(1, Math.round(oldVal * factor));
-              fr.distribution.iterations = newVal;
-              changed = true;
-              changes.push(`iterations: ${oldVal} → ${newVal}`);
-            }
-          }
-
-          if (obj['minecraft:ore_feature']) {
-            const of = obj['minecraft:ore_feature'];
-            if (typeof of.count === 'number') {
-              const oldVal = of.count;
-              const newVal = Math.max(1, Math.round(oldVal * factor));
-              of.count = newVal;
-              changed = true;
-              changes.push(`count: ${oldVal} → ${newVal}`);
-            }
-          }
-
-          if (obj['minecraft:scatter_feature']) {
-            const sf = obj['minecraft:scatter_feature'];
-            if (typeof sf.iterations === 'number') {
-              const oldVal = sf.iterations;
-              const newVal = Math.max(1, Math.round(oldVal * factor));
-              sf.iterations = newVal;
-              changed = true;
-              changes.push(`iterations: ${oldVal} → ${newVal}`);
-            }
-            if (typeof sf.size === 'number') {
-              const oldVal = sf.size;
-              const newVal = Math.max(1, Math.round(oldVal * factor));
-              sf.size = newVal;
-              changed = true;
-              changes.push(`size: ${oldVal} → ${newVal}`);
-            }
-          }
-
-          if (changed) {
-            zip.file(path, JSON.stringify(obj, null, 2));
-            modifiedCount++;
-            modifications.push({ path, changes });
-          }
-        } catch (err) {
-          console.warn(`Erro ao processar ${path}:`, err);
-        }
-      }
-
-      if (modifiedCount === 0) {
-        return { success: false, message: 'Nenhuma regra de minério encontrada neste mod.' };
-      }
-
-      const newBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      const originalName = file.name;
-      const baseName = originalName.replace(/\.(mcaddon|mcpack|zip)$/i, '');
-      const extension = originalName.match(/\.[^.]+$/)?.[0] || '.mcaddon';
-      const finalName = `${baseName}_BOOSTED_x${factor}${extension}`;
-
-      return {
-        success: true,
-        fileName: finalName,
-        blob: newBlob,
-        modifiedFiles: modifiedCount,
-        modifications
-      };
-    }
-
-    btnProcessOre.addEventListener('click', async () => {
-      if (!appState.oreFiles.length) return;
-
-      const factor = parseInt(multInput.value, 10);
-      if (!factor || factor < 1) {
-        oreStatusSet('Multiplicador inválido.', 'error');
-        return;
-      }
-
-      btnProcessOre.disabled = true;
-      btnProcessOre.innerHTML = '<span class="spinner"></span> Processando...';
-      logPanel.innerHTML = '';
-
-      oreLog(`🚀 Iniciando Ore Booster (Fator: ${factor}x)`, 'info');
-      oreLog(`📦 Total de mods: ${appState.oreFiles.length}`, 'dim');
-      oreLog('─'.repeat(60), 'dim');
-
-      let successCount = 0;
-      let failCount = 0;
-      let noChangesCount = 0;
-
-      for (let i = 0; i < appState.oreFiles.length; i++) {
-        const file = appState.oreFiles[i];
-        oreLog(`[${i + 1}/${appState.oreFiles.length}] Processando: ${file.name}`, 'mod');
-
-        try {
-          const result = await processSingleOreMod(file, factor);
-          if (result.success) {
-            triggerDownload(result.blob, result.fileName);
-            oreLog(`✅ ${result.modifiedFiles} arquivo(s) modificado(s)`, 'success');
-            result.modifications.forEach((mod) => {
-              oreLog(`• ${mod.path}`, 'dim');
-              mod.changes.forEach((change) => oreLog(`  └─ ${change}`, 'dim'));
+document.getElementById('emc-externalInput').addEventListener('change', async function(e) {
+    const arquivos = Array.from(e.target.files);
+    if (arquivos.length === 0) return;
+    emcExternalItems = [];
+    try {
+        for (const file of arquivos) {
+            const zip = await JSZip.loadAsync(file);
+            zip.forEach((rp, ze) => {
+                if (rp.endsWith('.json') && !ze.dir) {
+                    ze.async('string').then(content => {
+                        try {
+                            const data = JSON.parse(content);
+                            if (data.identifier || data.format_version) {
+                                const id = data.identifier || rp;
+                                if (!emcExternalItems.includes(id)) { emcExternalItems.push(id); updateEMCExternalList(); }
+                            }
+                        } catch (err) {}
+                    });
+                }
             });
-            oreLog(`💾 Download: ${result.fileName}`, 'success');
-            successCount++;
-          } else {
-            oreLog(`⚠️ ${result.message}`, 'warning');
-            noChangesCount++;
-          }
-        } catch (err) {
-          oreLog(`❌ Erro: ${err.message}`, 'error');
-          failCount++;
+        }
+    } catch (error) {
+        const am = document.getElementById('emc-alertMsg');
+        am.textContent = `❌ Erro: ${error.message}`; am.style.display = 'block';
+    }
+    e.target.value = '';
+});
+
+function updateEMCExternalList() {
+    const list = document.getElementById('emc-externalList');
+    if (emcExternalItems.length === 0) { list.innerHTML = '<div class="no-file">Itens de mods externos encontrados (0): Nenhum item encontrado ainda.</div>'; return; }
+    list.innerHTML = `<div style="color:#4ade80; font-weight:600; margin-bottom:8px;">Itens de mods externos encontrados (${emcExternalItems.length}):</div>` +
+        emcExternalItems.map(id => `<div class="file-item">🔹 ${id}</div>`).join('');
+}
+
+async function analyzeProjectE() {
+    const input = document.getElementById('emc-targetInput');
+    const dp = document.getElementById('emc-debugPanel');
+    const tl = document.getElementById('emc-targetList');
+    const am = document.getElementById('emc-alertMsg');
+
+    if (!input.files[0]) { am.textContent = '⚠️ Selecione o ProjectE primeiro!'; am.style.display = 'block'; return; }
+
+    am.style.display = 'none'; dp.classList.add('show');
+    dp.innerHTML = '<strong>️ Analisando ProjectE...</strong><p>Carregando arquivo...</p>';
+
+    try {
+        emcTargetFile = input.files[0];
+        const zip = await JSZip.loadAsync(emcTargetFile);
+        let bundleFile = null;
+        zip.forEach((p, e) => { if (p.endsWith('_bundle.js') && !e.dir) bundleFile = e; });
+
+        if (!bundleFile) { dp.innerHTML = '<strong>❌ Erro:</strong><p>_bundle.js não encontrado!</p>'; return; }
+
+        const code = await bundleFile.async('string');
+        emcProjectECode = code;
+        dp.innerHTML = `<strong>✅ _bundle.js carregado</strong><p>Tamanho: ${code.length} caracteres</p>`;
+
+        const existing = [];
+        const regex = /project_emc:[a-zA-Z0-9_]+/g;
+        let m;
+        while ((m = regex.exec(code)) !== null) { if (!existing.includes(m[0])) existing.push(m[0]); }
+
+        emcProjectEItems = emcExternalItems.filter(item => !existing.includes(item));
+        dp.innerHTML += `<p><strong>EMC existentes:</strong> ${existing.length}</p><p><strong>Faltantes:</strong> ${emcProjectEItems.length}</p>`;
+
+        if (emcProjectEItems.length === 0) {
+            tl.innerHTML = '<div class="no-file">Todos os itens já estão no ProjectE!</div>';
+        } else {
+            tl.innerHTML = `<div style="color:#4ade80; font-weight:600; margin-bottom:8px;">Itens a adicionar (${emcProjectEItems.length}):</div>` +
+                emcProjectEItems.map(id => `<div class="file-item">➕ ${id} → emc_value: 50</div>`).join('');
+        }
+    } catch (error) { dp.innerHTML = `<strong>❌ Erro:</strong><p>${error.message}</p>`; }
+}
+
+async function generateEMC() {
+    if (!emcProjectECode || !emcTargetFile) {
+        const am = document.getElementById('emc-alertMsg');
+        am.textContent = '⚠️ Analise o ProjectE primeiro!'; am.style.display = 'block'; return;
+    }
+
+    const loading = document.getElementById('emc-loading');
+    const successMsg = document.getElementById('emc-successMsg');
+    const alertMsg = document.getElementById('emc-alertMsg');
+
+    loading.style.display = 'block'; successMsg.style.display = 'none'; alertMsg.style.display = 'none';
+
+    try {
+        let modifiedCode = emcProjectECode;
+        
+        const allEntries = emcProjectEItems.map(item => `"${item}":{"emc_value":50}`).join(',');
+        
+        if (modifiedCode.includes('He={')) {
+            modifiedCode = modifiedCode.replace('He={', `He={${allEntries},`);
+        } else if (modifiedCode.includes('He = {')) {
+            modifiedCode = modifiedCode.replace('He = {', `He = {${allEntries},`);
         }
 
-        oreLog('─'.repeat(60), 'dim');
-      }
+        const originalZip = await JSZip.loadAsync(emcTargetFile);
+        const newZip = new JSZip();
+        originalZip.forEach((p, e) => {
+            if (p.endsWith('_bundle.js')) newZip.file(p, modifiedCode);
+            else newZip.file(p, e.async('uint8array'));
+        });
 
-      oreLog('📊 RESUMO FINAL:', 'info');
-      oreLog(`✅ Mods processados com sucesso: ${successCount}`, 'success');
-      if (noChangesCount > 0) oreLog(`⚠️ Sem alterações: ${noChangesCount}`, 'warning');
-      if (failCount > 0) oreLog(`❌ Erros: ${failCount}`, 'error');
+        const content = await newZip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'ProjectE_Modificado.mcaddon';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
 
-      if (successCount > 0) {
-        oreStatusSet(`✅ ${successCount} mod(s) processado(s) e baixado(s) com sucesso!`, 'success');
-      } else if (noChangesCount > 0 && failCount === 0) {
-        oreStatusSet('⚠️ Nenhum mod continha regras de minério para modificar.', 'error');
-      } else {
-        oreStatusSet('❌ Falha ao processar os mods. Verifique o log.', 'error');
-      }
+        successMsg.textContent = `✅ ${emcProjectEItems.length} itens adicionados com emc_value: 50`;
+        successMsg.style.display = 'block';
+    } catch (error) {
+        alertMsg.textContent = `❌ Erro: ${error.message}`; alertMsg.style.display = 'block';
+    }
+    loading.style.display = 'none';
+}
 
-      btnProcessOre.disabled = false;
-      btnProcessOre.innerHTML = '🚀 Processar e Baixar';
+function copyEMCCode() {
+    if (!emcProjectECode) { alert('Analise o ProjectE primeiro!'); return; }
+    let modifiedCode = emcProjectECode;
+    
+    const allEntries = emcProjectEItems.map(item => `"${item}":{"emc_value":50}`).join(',');
+    
+    if (modifiedCode.includes('He={')) {
+        modifiedCode = modifiedCode.replace('He={', `He={${allEntries},`);
+    } else if (modifiedCode.includes('He = {')) {
+        modifiedCode = modifiedCode.replace('He = {', `He = {${allEntries},`);
+    }
+
+    const w = window.open('', '_blank');
+    w.document.write(`<pre style="white-space:pre-wrap;word-wrap:break-word;background:#1a1a2e;color:#4ade80;padding:20px;font-family:monospace;">${modifiedCode.replace(/</g, '&lt;')}</pre>`);
+    w.document.title = 'Código _bundle.js';
+}
+
+// ==========================================
+// ORE BOOSTER (CORRIGIDO - empacota tudo em 1 ZIP)
+// ==========================================
+let oreFiles = [];
+
+function updateBoostValue(v) { document.getElementById('ore-boostValue').textContent = v + 'x'; }
+
+document.getElementById('ore-fileInput').addEventListener('change', function(e) {
+    const arquivos = Array.from(e.target.files);
+    
+    if (arquivos.length > 100) {
+        const am = document.getElementById('ore-alertMsg');
+        am.textContent = `⚠️ Limite máximo de 100 arquivos! Você selecionou ${arquivos.length}.`;
+        am.style.display = 'block';
+        e.target.value = '';
+        return;
+    }
+    
+    oreFiles = arquivos.filter(f => {
+        const n = f.name.toLowerCase();
+        return n.endsWith('.mcaddon') || n.endsWith('.mcpack') || n.endsWith('.zip');
     });
+    updateOreLog(`${oreFiles.length} arquivo(s) selecionado(s).`);
+    e.target.value = '';
+});
 
-    renderPackList();
-  </script>
+const oreDropZone = document.getElementById('ore-dropZone');
+oreDropZone.addEventListener('dragover', e => { e.preventDefault(); oreDropZone.classList.add('dragover'); });
+oreDropZone.addEventListener('dragleave', () => oreDropZone.classList.remove('dragover'));
+oreDropZone.addEventListener('drop', e => {
+    e.preventDefault(); oreDropZone.classList.remove('dragover');
+    const arquivos = Array.from(e.dataTransfer.files);
+    
+    if (arquivos.length > 100) {
+        const am = document.getElementById('ore-alertMsg');
+        am.textContent = `⚠️ Limite máximo de 100 arquivos! Você selecionou ${arquivos.length}.`;
+        am.style.display = 'block';
+        return;
+    }
+    
+    oreFiles = arquivos.filter(f => {
+        const n = f.name.toLowerCase();
+        return n.endsWith('.mcaddon') || n.endsWith('.mcpack') || n.endsWith('.zip');
+    });
+    updateOreLog(`${oreFiles.length} arquivo(s) selecionado(s).`);
+});
+
+function updateOreLog(msg) {
+    const log = document.getElementById('ore-log');
+    log.innerHTML += `\n[${new Date().toLocaleTimeString()}] ${msg}`;
+    log.scrollTop = log.scrollHeight;
+}
+
+async function processOreMods() {
+    if (oreFiles.length === 0) {
+        const am = document.getElementById('ore-alertMsg');
+        am.textContent = '⚠️ Selecione mods!'; am.style.display = 'block'; return;
+    }
+
+    const boost = parseInt(document.getElementById('ore-boost').value);
+    const loading = document.getElementById('ore-loading');
+    const successMsg = document.getElementById('ore-successMsg');
+    const alertMsg = document.getElementById('ore-alertMsg');
+
+    loading.style.display = 'block'; successMsg.style.display = 'none'; alertMsg.style.display = 'none';
+    updateOreLog(`Iniciando com boost ${boost}x...`);
+
+    try {
+        // ZIP final que vai conter TODOS os mods processados
+        const finalZip = new JSZip();
+        let totalModified = 0;
+
+        for (let fileIndex = 0; fileIndex < oreFiles.length; fileIndex++) {
+            const file = oreFiles[fileIndex];
+            updateOreLog(`Processando ${fileIndex + 1}/${oreFiles.length}: ${file.name}`);
+            
+            const zip = await JSZip.loadAsync(file);
+            const modZip = new JSZip();
+            let modifiedCount = 0;
+
+            const jsonFiles = [];
+            zip.forEach((path, entry) => {
+                if (path.endsWith('.json') && !entry.dir) {
+                    jsonFiles.push({ path, entry });
+                }
+            });
+
+            for (const { path, entry } of jsonFiles) {
+                try {
+                    const content = await entry.async('string');
+                    const data = JSON.parse(content);
+                    let changed = false;
+
+                    // Formato 1: Chave raiz (format_version 1.17.0) - ex: Draconic Evolution
+                    if (data["minecraft:ore_feature"] && data["minecraft:ore_feature"].count !== undefined) {
+                        data["minecraft:ore_feature"].count = (typeof data["minecraft:ore_feature"].count === 'number' ? data["minecraft:ore_feature"].count : 1) * boost;
+                        changed = true;
+                    }
+                    if (data["minecraft:scatter_feature"] && data["minecraft:scatter_feature"].iterations !== undefined) {
+                        data["minecraft:scatter_feature"].iterations = (typeof data["minecraft:scatter_feature"].iterations === 'number' ? data["minecraft:scatter_feature"].iterations : 1) * boost;
+                        changed = true;
+                    }
+                    if (data["minecraft:scatter_feature"] && data["minecraft:scatter_feature"].size !== undefined) {
+                        data["minecraft:scatter_feature"].size = (typeof data["minecraft:scatter_feature"].size === 'number' ? data["minecraft:scatter_feature"].size : 1) * boost;
+                        changed = true;
+                    }
+                    if (data["minecraft:feature_rules"] && data["minecraft:feature_rules"].distribution && data["minecraft:feature_rules"].distribution.iterations !== undefined) {
+                        data["minecraft:feature_rules"].distribution.iterations = (typeof data["minecraft:feature_rules"].distribution.iterations === 'number' ? data["minecraft:feature_rules"].distribution.iterations : 1) * boost;
+                        changed = true;
+                    }
+
+                    // Formato 2: Componente (format_version 1.20+)
+                    if (data.components) {
+                        if (data.components["minecraft:ore_feature"] && data.components["minecraft:ore_feature"].count !== undefined) {
+                            data.components["minecraft:ore_feature"].count = (typeof data.components["minecraft:ore_feature"].count === 'number' ? data.components["minecraft:ore_feature"].count : 1) * boost;
+                            changed = true;
+                        }
+                        if (data.components["minecraft:scatter_feature"]) {
+                            if (data.components["minecraft:scatter_feature"].iterations !== undefined) {
+                                data.components["minecraft:scatter_feature"].iterations = (typeof data.components["minecraft:scatter_feature"].iterations === 'number' ? data.components["minecraft:scatter_feature"].iterations : 1) * boost;
+                                changed = true;
+                            }
+                            if (data.components["minecraft:scatter_feature"].size !== undefined) {
+                                data.components["minecraft:scatter_feature"].size = (typeof data.components["minecraft:scatter_feature"].size === 'number' ? data.components["minecraft:scatter_feature"].size : 1) * boost;
+                                changed = true;
+                            }
+                        }
+                    }
+
+                    // Formato 3: Type
+                    if (data.type === 'minecraft:ore_feature' && data.count !== undefined) {
+                        data.count = (typeof data.count === 'number' ? data.count : 1) * boost;
+                        changed = true;
+                    }
+                    if (data.type === 'minecraft:scatter_feature') {
+                        if (data.iterations !== undefined) {
+                            data.iterations = (typeof data.iterations === 'number' ? data.iterations : 1) * boost;
+                            changed = true;
+                        }
+                        if (data.size !== undefined) {
+                            data.size = (typeof data.size === 'number' ? data.size : 1) * boost;
+                            changed = true;
+                        }
+                    }
+                    if (data.description && data.description.identifier === 'minecraft:feature_rules') {
+                        if (data.distribution && data.distribution.iterations !== undefined) {
+                            data.distribution.iterations = (typeof data.distribution.iterations === 'number' ? data.distribution.iterations : 1) * boost;
+                            changed = true;
+                        }
+                    }
+
+                    if (changed) {
+                        modZip.file(path, JSON.stringify(data, null, 2));
+                        modifiedCount++;
+                        updateOreLog(`✅ Modificado: ${path}`);
+                    } else {
+                        modZip.file(path, content);
+                    }
+                } catch (err) {
+                    modZip.file(path, await entry.async('uint8array'));
+                }
+            }
+
+            // Copia arquivos não-JSON
+            zip.forEach((path, entry) => {
+                if (!path.endsWith('.json') && !entry.dir) {
+                    modZip.file(path, entry.async('uint8array'));
+                }
+            });
+
+            // Adiciona o mod processado dentro do ZIP final
+            const modContent = await modZip.generateAsync({ type: 'uint8array' });
+            finalZip.file(file.name, modContent);
+            totalModified += modifiedCount;
+            
+            updateOreLog(`✅ ${file.name} processado! (${modifiedCount} arquivos modificados)`);
+        }
+
+        // Gera e baixa UM ÚNICO ZIP com todos os mods
+        const finalContent = await finalZip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(finalContent);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `OreBoost_${boost}x_${oreFiles.length}mods.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        successMsg.textContent = `✅ ${oreFiles.length} mod(s) processados com boost ${boost}x! Total: ${totalModified} arquivos modificados. Baixe o ZIP e extraia os mods.`;
+        successMsg.style.display = 'block';
+        updateOreLog(`✅ ZIP final gerado com ${oreFiles.length} mods!`);
+    } catch (error) {
+        alertMsg.textContent = `❌ Erro: ${error.message}`;
+        alertMsg.style.display = 'block';
+        updateOreLog(`❌ ${error.message}`);
+    }
+    loading.style.display = 'none';
+}
+</script>
 </body>
 </html>
